@@ -1,15 +1,37 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+// Tetapkan ALLOWED_ORIGIN dalam secret Edge Function kepada URL produksi
+// (contoh https://app.example.my). Tanpa itu, tiada asal yang dibenarkan
+// secara eksplisit dan pautan jemputan/tetapan semula guna redirect lalai
+// Supabase, bukan Origin yang dihantar oleh klien.
+const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN')?.trim() || '';
+
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': allowedOrigin || '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-audit-device-id',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Vary': 'Origin',
 };
 
-const jsonResponse = (body: unknown, status = 200) =>
+const resolveRedirect = (request: Request): string | undefined => {
+  if (!allowedOrigin) return undefined;
+  return request.headers.get('Origin') === allowedOrigin ? allowedOrigin : undefined;
+};
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const isValidUuid = (value: unknown): boolean =>
+  typeof value === 'string' && UUID_PATTERN.test(value);
+const isValidEmail = (value: string): boolean =>
+  value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+const jsonResponse = (
+  body: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {},
+) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders, ...extraHeaders, 'Content-Type': 'application/json' },
   });
 
 const getSessionId = (accessToken: string) => {
@@ -108,6 +130,42 @@ Deno.serve(async (request) => {
 
     const body = await request.json();
     action = String(body.action || '');
+
+    // Semua userId mestilah UUID sebenar sebelum digunakan dalam query atau
+    // RegExp (laluan avatar). Ini menghalang input seperti `.*` daripada
+    // melepaskan semakan laluan.
+    if (body.userId != null && body.userId !== '' && !isValidUuid(body.userId)) {
+      return jsonResponse({ error: 'Format ID pengguna tidak sah.' }, 400);
+    }
+
+    // Had kadar setiap pemanggil. Tindakan tulis lebih ketat daripada bacaan.
+    // Fungsi SQL `ar_rahnu_check_rate_limit` mesti dipasang dahulu
+    // (supabase/rate-limit.sql). Jika tidak dipasang, tolak dengan jelas
+    // daripada membenarkan tindakan tanpa had.
+    const writeActions = new Set([
+      'bootstrap', 'invite', 'create-user', 'update-user', 'update-member-profile',
+      'update-member-photo', 'update-role', 'update-access', 'remove',
+      'delete-user', 'reset-password',
+    ]);
+    const { data: allowed, error: rateLimitError } = await adminClient.rpc(
+      'ar_rahnu_check_rate_limit',
+      {
+        p_bucket: `user-admin:${action}:${caller.id}`.slice(0, 200),
+        p_limit: writeActions.has(action) ? 12 : 60,
+        p_window_seconds: 60,
+      },
+    );
+    if (rateLimitError) {
+      console.error('Rate limit check failed:', rateLimitError.message);
+      return jsonResponse({ error: 'Semakan had kadar tidak tersedia.' }, 503);
+    }
+    if (allowed === false) {
+      return jsonResponse(
+        { error: 'Terlalu banyak permintaan. Sila cuba semula dalam 60 saat.' },
+        429,
+        { 'Retry-After': '60' },
+      );
+    }
 
     if (action === 'bootstrap') {
       const { data: existingMembership, error: membershipError } = await adminClient
@@ -298,16 +356,15 @@ Deno.serve(async (request) => {
     if (action === 'invite') {
       const email = String(body.email || '').trim().toLowerCase();
       const role = String(body.role || '');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!isValidEmail(email)) {
         return jsonResponse({ error: 'Masukkan alamat e-mel yang sah.' }, 400);
       }
       if (!['Manager', 'Staff', 'Admin'].includes(role)) {
         return jsonResponse({ error: 'Peranan pengguna tidak sah.' }, 400);
       }
 
-      const origin = request.headers.get('Origin');
       const { data, error } = await adminClient.auth.admin.inviteUserByEmail(email, {
-        redirectTo: origin || undefined,
+        redirectTo: resolveRedirect(request),
       });
       if (error) {
         if (error.code === 'over_email_send_rate_limit' || error.status === 429) {
@@ -343,7 +400,7 @@ Deno.serve(async (request) => {
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
       const role = String(body.role || '');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!isValidEmail(email)) {
         return jsonResponse({ error: 'Masukkan alamat e-mel yang sah.' }, 400);
       }
       if (password.length < 12) {
@@ -700,7 +757,7 @@ Deno.serve(async (request) => {
       if (userError) throw userError;
       if (!userData.user?.email) throw new Error('Alamat e-mel pengguna tidak tersedia.');
       const { error } = await userClient.auth.resetPasswordForEmail(userData.user.email, {
-        redirectTo: request.headers.get('Origin') || undefined,
+        redirectTo: resolveRedirect(request),
       });
       if (error) throw error;
       await recordAuthAuditEvent('RESET_PASSWORD_EMAIL_SENT', userId, { reset_email_sent: false }, { reset_email_sent: true });

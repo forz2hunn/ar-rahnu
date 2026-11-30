@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:keys": "node scripts/check-supabase-keys.mjs"
+    "check:keys": "node scripts/check-supabase-keys.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
