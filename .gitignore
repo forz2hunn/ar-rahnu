@@ -3,6 +3,10 @@ dist/
 .env
 .env.*
 !.env.example
+# Konfigurasi produksi dijejaki: ia hanya mengandungi kunci publishable/awam
+# Supabase, dan tanpanya CI (Cloudflare Workers Builds) menghasilkan bundle
+# yang memaparkan skrin "Konfigurasi Supabase diperlukan".
+!.env.production
 # Mis-named env copies (e.g. `1.env.local` from a duplicate CLI download).
 *.env.local
 supabase/.temp/

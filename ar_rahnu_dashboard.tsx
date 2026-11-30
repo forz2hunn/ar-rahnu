@@ -1120,8 +1120,12 @@ export default function App() {
       <div className="min-h-[100dvh] flex items-center justify-center bg-slate-50 p-4 sm:p-6 font-sans">
         <div className="w-full max-w-xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-8 shadow-sm">
           <h1 className="text-2xl font-bold text-slate-800">Konfigurasi Supabase diperlukan</h1>
-          <p className="mt-3 text-slate-600">Cipta fail <code>.env.local</code> daripada <code>.env.example</code>, kemudian masukkan Project URL dan publishable/anon key Supabase anda.</p>
-          <p className="mt-2 text-sm text-slate-500">Jangan masukkan service_role key ke dalam aplikasi browser. Mulakan semula server Vite selepas mengubah konfigurasi.</p>
+          <p className="mt-3 text-slate-600">Binaan ini tidak menerima <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_ANON_KEY</code> semasa ia dibina.</p>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <li><strong>Produksi/Cloudflare:</strong> pastikan <code>.env.production</code> dijejaki dalam repo, kemudian deploy semula.</li>
+            <li><strong>Tempatan:</strong> salin <code>.env.example</code> kepada <code>.env.local</code>, kemudian mulakan semula <code>npm run dev</code>.</li>
+          </ul>
+          <p className="mt-2 text-sm text-slate-500">Jangan masukkan service_role or secret key ke dalam aplikasi browser. Pemboleh ubah persekitaran pembina mengatasi fail <code>.env*</code>.</p>
         </div>
       </div>
     );
