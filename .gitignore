@@ -3,4 +3,6 @@ dist/
 .env
 .env.*
 !.env.example
+# Mis-named env copies (e.g. `1.env.local` from a duplicate CLI download).
+*.env.local
 supabase/.temp/
