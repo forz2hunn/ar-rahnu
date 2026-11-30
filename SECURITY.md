@@ -12,15 +12,33 @@
 
 ## Tindakan segera
 
-Sejarah Git mengandungi `SUPABASE_SECRET_KEY` dalam beberapa commit lama. Sesiapa
-yang pernah mempunyai akses repo itu boleh membacanya. **Rotasi kunci itu di
-Supabase Dashboard > Project Settings > API Keys**, kemudian ganti nilai dalam
-`.env` tempatan. Pemeriksa `npm run check:secrets` akan terus melaporkan entri
-sejarah sehingga sejarah dibersihkan; rotasi adalah langkah yang paling penting.
+Repo GitHub `forz2hunn/ar-rahnu` adalah **awam**. `SUPABASE_SECRET_KEY` pernah
+disimpan dalam sejarah Git dan boleh dicapai melalui ref PR pada GitHub. Ia
+masih sah pada 1 Disember 2026. **Rotasi kunci itu di Supabase Dashboard >
+Project Settings > API Keys sekarang**, kemudian ganti nilai dalam `.env`
+tempatan. Rotasi ialah satu-satunya langkah yang benar-benar menutup pendedahan.
 
-Membersihkan sejarah Git (`git filter-repo` / BFG + force push) akan menulis
-semula commit dan menjejaskan semua colaborator. Lakukan hanya selepas rotasi
-dan dengan kebenaran semua pihak.
+Status pembersihan setakat ini:
+
+- `main` sudah ditulis semula: `.env` dan `.env.local` dibuang daripada semua
+  commit, dua commit kosong dipangkas, dan sejarah baharu di-force-push dengan
+  `--force-with-lease`. Disahkan dengan klon mirror baharu: tiada commit `.env`
+  yang boleh dicapai daripada `refs/heads/main`.
+- **PR #1 masih terbuka** dan `refs/pull/1/merge` di GitHub masih membawa commit
+  lama yang mengandungi kunci. GitHub mengekalkan ref PR walaupun branch dipadam,
+  jadi ini tidak boleh dibaiki dengan force-push. Tindakan: tutup PR #1, padam
+  branch `agent-the-ar-rahnu-dashboard-e864`, dan hubungi GitHub Support untuk
+  memohon pembersihan ref PR serta objek cache.
+- Repo mempunyai 0 fork, jadi tiada salinan pihak ketiga yang diketahui.
+- Ref tempatan `worktrees/*/HEAD` (dua worktree pool Kilo di
+  `~/.local/share/kilo*/`) masih mengekalkan commit lama. Ia worktree bersih yang
+  detached; buang dengan
+  `git worktree remove --force <path>` kemudian `git gc --prune=now`.
+  `npm run check:secrets` melaporkan ini sebagai `SEJARAH(tempatan)`.
+
+Sandaran repo sebelum penulisan semula sejarah disimpan sebagai bundle di luar
+projek (`ar-rahnu-backup-pre-purge-*.bundle`). Bundle itu masih mengandungi
+kunci lama, jadi simpan ia dengan selamat atau hapus selepas kunci dirotasi.
 
 ## Edge Function `user-admin`
 

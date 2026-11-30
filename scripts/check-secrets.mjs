@@ -65,28 +65,50 @@ console.log(`Padanan dalam working tree: ${hits.length}`);
 for (const hit of hits) report(hit);
 
 // Sejarah fail .env: keluarkan senarai komit yang pernah menyimpan kunci.
-const commits = git(['log', '--all', '--format=%H', '--', '.env', '.env.local', '.env.example'])
+// `--source` memberitahu ref mana yang membawa setiap komit, supaya pendedahan
+// yang boleh ditolak ke GitHub (heads/remotes) berasingan daripada ref tempatan
+// seperti worktree atau checkpoint sesi.
+const envHistory = git(['log', '--all', '--source', '--format=%H|%S', '--', '.env', '.env.local'])
   .trim().split('\n').filter(Boolean);
-let criticalCount = hits.filter(hit => hit.critical).length;
-let infoCount = hits.filter(hit => !hit.critical).length;
-for (const sha of commits) {
+
+let criticalRemote = 0;
+let criticalLocal = 0;
+let infoCount = 0;
+const remoteCommits = new Set();
+const localCommits = new Set();
+for (const row of envHistory) {
+  const [sha, source = ''] = row.split('|');
+  const isRemote = /^refs\/(heads|remotes)\//.test(source);
+  if (isRemote) remoteCommits.add(sha); else localCommits.add(sha);
   const files = git(['show', '--name-only', '--format=', sha]).trim().split('\n')
     .filter(file => file.startsWith('.env') && file !== '.env.example');
   for (const file of files) {
     let content = '';
     try { content = git(['show', `${sha}:${file}`]); } catch { continue; }
     for (const hit of scan(`${file}@${sha.slice(0, 8)}`, content)) {
-      if (hit.critical) criticalCount += 1;
+      if (hit.critical) { if (isRemote) criticalRemote += 1; else criticalLocal += 1; }
       else infoCount += 1;
-      report({ ...hit, label: `SEJARAH ${hit.label}` });
+      report({ ...hit, label: `SEJARAH${isRemote ? '(remote)' : '(tempatan)'} ${hit.label}` });
     }
   }
 }
-console.log(`Komit menyentuh fail env: ${commits.length}; kritikal: ${criticalCount}; maklumat: ${infoCount}`);
 
-if (criticalCount) {
-  console.error('\nDITEMUI: kunci rahsia dalam fail/sejarah Git. Rotasi kunci berkenaan di pembekal, '
-    + 'kemudian buang dari sejarah sebelum push semula.');
+const criticalCount = criticalRemote + criticalLocal + hits.filter(hit => hit.critical).length;
+console.log(
+  `Komit env: remote ${remoteCommits.size}, tempatan ${localCommits.size}; `
+  + `kritikal remote ${criticalRemote}, kritikal tempatan ${criticalLocal}, maklumat ${infoCount}`
+);
+
+if (criticalRemote) {
+  console.error('\nDITEMUI: kunci rahsia boleh dicapai daripada ref yang ditolak ke remote. '
+    + 'Rotasi kunci itu, kemudian tulis semula sejarah dan force-push.');
+  process.exitCode = 1;
+} else if (criticalLocal) {
+  console.error('\nPERHATIAN: sejarah bersih untuk remote, tetapi ref tempatan (worktree/checkpoint) '
+    + 'masih menyimpan kunci. Buang worktree berkenaan atau jalankan semula pembersihan sebelum gc.');
+  process.exitCode = 1;
+} else if (criticalCount) {
+  console.error('\nDITEMUI: kunci rahsia dalam fail yang dijejaki.');
   process.exitCode = 1;
 } else {
   console.log('\nTiada kunci rahsia dikesan.');
