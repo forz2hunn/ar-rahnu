@@ -69,7 +69,9 @@ import {
   Smartphone,
   Camera,
   Pin,
-  PinOff
+  PinOff,
+  Coins,
+  BadgePercent
 } from 'lucide-react';
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import { supabaseClient } from './src/lib/supabase';
@@ -112,6 +114,20 @@ import {
 } from './src/modules/sag/sagDocuments';
 import { SagDocumentForm, SagLetterOverlay, type SagMemberOption } from './src/modules/sag/SagDocumentForm';
 import { SagDocumentsTab, SagLetterheadModal } from './src/modules/sag/SagDocumentsTab';
+import {
+  HRGMS_AUDIT_RECORD_TYPE,
+  HRGMS_DEFAULT_SETTINGS,
+  HRGMS_SEED_INSTITUTIONS,
+  HRGMS_SOURCE_URL_BASE,
+  normalizeHrgmsInstitution,
+  normalizeHrgmsInstitutions,
+  normalizeHrgmsSettings,
+  getHrgmsInstitutionLabel,
+  type HrgmsInstitution,
+  type HrgmsSettings
+} from './src/modules/hrgms/hrgmsData';
+import { HrgmsTab } from './src/modules/hrgms/HrgmsTab';
+import { HrgmsInstitutionModal } from './src/modules/hrgms/HrgmsInstitutionModal';
 
 // --- MOCK DATA: PEMBEKAL & KEDAI EMAS MALAYSIA ---
 const initialSuppliers = [
@@ -544,7 +560,8 @@ const auditModuleLabels: Record<string, string> = {
   Profil: 'Profil ahli',
   Pelaporan: 'Pelaporan & eksport',
   'User Management': 'Pengurusan pengguna',
-  'Organization Management': 'Pengurusan organisasi'
+  'Organization Management': 'Pengurusan organisasi',
+  HRGMS: 'Harga Emas Malaysia (HRGMS)'
 };
 const auditResourceLabels: Record<string, string> = {
   ar_rahnu_user_data: 'Data portfolio',
@@ -557,7 +574,8 @@ const auditResourceLabels: Record<string, string> = {
   sagDocuments: 'Surat Akuan Gadaian (SAG)',
   assets: 'Aset emas',
   institutions: 'Institusi',
-  suppliers: 'Pembekal'
+  suppliers: 'Pembekal',
+  hrgms: 'Harga Emas Malaysia (HRGMS)'
 };
 const recordOperationLabels: Record<string, string> = {
   CREATE: 'Rekod dicipta',
@@ -1598,35 +1616,49 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
   }, [financialReadiness, user.id]);
 
   const [rolePermissions, setRolePermissions] = useState<Record<string, Record<string, boolean>>>(() => {
-    try {
-      const saved = localStorage.getItem('ar_rahnu_role_permissions');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return {
+    const defaults: Record<string, Record<string, boolean>> = {
       Admin: {
         sag_view: true, sag_create: true, sag_overlap: true, sag_delete: true,
         assets_view: true, assets_manage: true, assets_delete: true,
-        institutions_manage: true, suppliers_manage: true,
+        institutions_manage: true, suppliers_manage: true, hrgms_manage: true,
         analytics_view: true, ai_predictions: true, export_data: true,
         users_manage: true, roles_manage: true, audit_inspect: true,
       },
       Manager: {
         sag_view: true, sag_create: true, sag_overlap: true, sag_delete: false,
         assets_view: true, assets_manage: true, assets_delete: false,
-        institutions_manage: true, suppliers_manage: true,
+        institutions_manage: true, suppliers_manage: true, hrgms_manage: true,
         analytics_view: true, ai_predictions: true, export_data: true,
         users_manage: false, roles_manage: false, audit_inspect: true,
       },
       Staff: {
         sag_view: true, sag_create: true, sag_overlap: false, sag_delete: false,
         assets_view: true, assets_manage: false, assets_delete: false,
-        institutions_manage: false, suppliers_manage: false,
+        institutions_manage: false, suppliers_manage: false, hrgms_manage: false,
         analytics_view: true, ai_predictions: false, export_data: false,
         users_manage: false, roles_manage: false, audit_inspect: false,
       }
     };
+    try {
+      const saved = localStorage.getItem('ar_rahnu_role_permissions');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          // Gabungkan matriks tersimpan dengan lalai supaya kebenaran baharu
+          // (cth. hrgms_manage) tidak hilang pada pengguna sedia ada.
+          const merged: Record<string, Record<string, boolean>> = { ...defaults };
+          Object.keys(parsed).forEach(role => {
+            const roleValue = parsed[role];
+            if (!roleValue || typeof roleValue !== 'object') return;
+            merged[role] = { ...(defaults[role] || {}), ...roleValue };
+          });
+          return merged;
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return defaults;
   });
 
   const [memberRegistry, setMemberRegistry] = useState<MemberRegistryEntry[]>([]);
@@ -1670,9 +1702,50 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
     }
   }, [sagSettings]);
 
+  // HRGMS — Harga Emas Malaysia System
+  const [hrgmsInstitutions, setHrgmsInstitutions] = useState<HrgmsInstitution[]>(() => {
+    try {
+      const saved = localStorage.getItem('ar_rahnu_hrgms_v1');
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return normalizeHrgmsInstitutions(parsed);
+      }
+      return normalizeHrgmsInstitutions(HRGMS_SEED_INSTITUTIONS);
+    } catch (error) {
+      console.error('Data HRGMS tersimpan tidak dapat dibaca:', error);
+      return normalizeHrgmsInstitutions(HRGMS_SEED_INSTITUTIONS);
+    }
+  });
+  const [hrgmsSettings, setHrgmsSettings] = useState<HrgmsSettings>(() => {
+    try {
+      const saved = localStorage.getItem('ar_rahnu_hrgms_settings_v1');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return normalizeHrgmsSettings(parsed || HRGMS_DEFAULT_SETTINGS);
+    } catch (error) {
+      console.error('Tetapan HRGMS tidak dapat dibaca:', error);
+      return HRGMS_DEFAULT_SETTINGS;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ar_rahnu_hrgms_v1', JSON.stringify(hrgmsInstitutions));
+    } catch (error) {
+      console.error('Data HRGMS tidak dapat disimpan ke browser:', error);
+    }
+  }, [hrgmsInstitutions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ar_rahnu_hrgms_settings_v1', JSON.stringify(hrgmsSettings));
+    } catch (error) {
+      console.error('Tetapan HRGMS tidak dapat disimpan ke browser:', error);
+    }
+  }, [hrgmsSettings]);
+
   const appData = useMemo(
-    () => ({ transactions, institutions, assets, suppliers, goldPriceHistory, rolePermissions, memberRegistry, sagDocuments, sagSettings }),
-    [transactions, institutions, assets, suppliers, goldPriceHistory, rolePermissions, memberRegistry, sagDocuments, sagSettings]
+    () => ({ transactions, institutions, assets, suppliers, goldPriceHistory, rolePermissions, memberRegistry, sagDocuments, sagSettings, hrgmsInstitutions, hrgmsSettings }),
+    [transactions, institutions, assets, suppliers, goldPriceHistory, rolePermissions, memberRegistry, sagDocuments, sagSettings, hrgmsInstitutions, hrgmsSettings]
   );
   const localSnapshotRef = useRef(appData);
   localSnapshotRef.current = appData;
@@ -1825,13 +1898,21 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
       const nextSagSettings = incoming.sagSettings && typeof incoming.sagSettings === 'object' && incoming.sagSettings.letterhead
         ? { letterhead: { ...SAG_DEFAULT_SETTINGS.letterhead, ...incoming.sagSettings.letterhead } }
         : localSnapshotRef.current.sagSettings || SAG_DEFAULT_SETTINGS;
+      const nextHrgmsInstitutions = Array.isArray(incoming.hrgmsInstitutions) && incoming.hrgmsInstitutions.length > 0
+        ? normalizeHrgmsInstitutions(incoming.hrgmsInstitutions)
+        : localSnapshotRef.current.hrgmsInstitutions || normalizeHrgmsInstitutions(HRGMS_SEED_INSTITUTIONS);
+      const nextHrgmsSettings = incoming.hrgmsSettings && typeof incoming.hrgmsSettings === 'object'
+        ? normalizeHrgmsSettings(incoming.hrgmsSettings)
+        : localSnapshotRef.current.hrgmsSettings || HRGMS_DEFAULT_SETTINGS;
       // Serialize exactly like appData so the persistence effect can compare snapshots reliably.
       const serializedData = JSON.stringify({
         ...nextData,
         rolePermissions: nextRolePermissions,
         memberRegistry: nextMemberRegistry,
         sagDocuments: nextSagDocuments,
-        sagSettings: nextSagSettings
+        sagSettings: nextSagSettings,
+        hrgmsInstitutions: nextHrgmsInstitutions,
+        hrgmsSettings: nextHrgmsSettings
       });
       cloudSnapshotRef.current = serializedData;
       if (JSON.stringify(localSnapshotRef.current) === serializedData) return;
@@ -1848,6 +1929,12 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
       }
       if (nextRolePermissions !== localSnapshotRef.current.rolePermissions) {
         setRolePermissions(nextRolePermissions);
+      }
+      if (nextHrgmsInstitutions !== localSnapshotRef.current.hrgmsInstitutions) {
+        setHrgmsInstitutions(nextHrgmsInstitutions);
+      }
+      if (nextHrgmsSettings !== localSnapshotRef.current.hrgmsSettings) {
+        setHrgmsSettings(nextHrgmsSettings);
       }
     };
 
@@ -1917,7 +2004,9 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
             suppliers: initialSuppliers,
             memberRegistry: [],
             sagDocuments: [],
-            sagSettings: SAG_DEFAULT_SETTINGS
+            sagSettings: SAG_DEFAULT_SETTINGS,
+            hrgmsInstitutions: normalizeHrgmsInstitutions(HRGMS_SEED_INSTITUTIONS),
+            hrgmsSettings: HRGMS_DEFAULT_SETTINGS
           };
           applyCloudData(firstSave);
           const { error: saveError } = await supabaseClient
@@ -2079,6 +2168,8 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
   const [institutionSearch, setInstitutionSearch] = useState('');
   const [institutionCategoryFilter, setInstitutionCategoryFilter] = useState('Semua');
   const [institutionBranchFilter, setInstitutionBranchFilter] = useState('Semua');
+  const [isHrgmsModalOpen, setIsHrgmsModalOpen] = useState(false);
+  const [editingHrgmsInstitution, setEditingHrgmsInstitution] = useState<HrgmsInstitution | null>(null);
   const [supplierCategoryFilter, setSupplierCategoryFilter] = useState('Semua');
   const [supplierProductFilter, setSupplierProductFilter] = useState('Semua');
   const [toastMessage, setToastMessage] = useState(null);
@@ -3003,6 +3094,18 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
     return permissions?.sag_create !== false;
   }, [organizationMembership, rolePermissions]);
 
+  /** Kebenaran menyelenggara direktori HRGMS (tambah/kemas kini/padam/reset). */
+  const canManageHrgms = useMemo(() => {
+    const role = organizationMembership?.role;
+    if (!role || role === 'Admin') return true;
+    return rolePermissions?.[role]?.hrgms_manage === true;
+  }, [organizationMembership, rolePermissions]);
+
+  /** Institusi HRGMS yang masih aktif (belum dipadam lembut). */
+  const visibleHrgmsInstitutions = useMemo(
+    () => (Array.isArray(hrgmsInstitutions) ? hrgmsInstitutions.filter(isRecordVisible) : []),
+    [hrgmsInstitutions]
+  );
   const canDeleteSagDocuments = useMemo(() => {
     const role = organizationMembership?.role;
     if (!role) return true;
@@ -3210,14 +3313,14 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
     const handleGlobalShortcuts = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-      if (isSupplierModalOpen || isInstitutionModalOpen) return;
+      if (isSupplierModalOpen || isInstitutionModalOpen || isHrgmsModalOpen) return;
 
       if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'k' && activeTab === 'audit' && !selectedAuditEvent) {
         event.preventDefault();
         document.getElementById('audit-search-input')?.focus();
         return;
       }
-      if (((event.altKey && event.key.toLowerCase() === 'n') || (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'n')) && activeTab !== 'suppliers' && activeTab !== 'institutions') {
+      if (((event.altKey && event.key.toLowerCase() === 'n') || (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'n')) && activeTab !== 'suppliers' && activeTab !== 'institutions' && activeTab !== 'hrgms') {
         event.preventDefault();
         setEditingTransaction(null);
         setIsModalOpen(true);
@@ -3255,6 +3358,22 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
         setIsInstitutionModalOpen(true);
         return;
       }
+
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'k' && activeTab === 'hrgms') {
+        event.preventDefault();
+        document.getElementById('hrgms-search-input')?.focus();
+        return;
+      }
+      if (event.altKey && !event.ctrlKey && event.key.toLowerCase() === 'n' && activeTab === 'hrgms' && !isHrgmsModalOpen) {
+        event.preventDefault();
+        if (canManageHrgms) {
+          setEditingHrgmsInstitution(null);
+          setIsHrgmsModalOpen(true);
+        } else {
+          denyPermission('hrgms_manage', 'selenggara HRGMS');
+        }
+        return;
+      }
       if (!isInput && event.key === '/') {
         event.preventDefault();
         if (activeTab === 'assets') {
@@ -3273,7 +3392,7 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
 
     window.addEventListener('keydown', handleGlobalShortcuts);
     return () => window.removeEventListener('keydown', handleGlobalShortcuts);
-  }, [activeTab, isSupplierModalOpen, isInstitutionModalOpen, selectedAuditEvent]);
+  }, [activeTab, isSupplierModalOpen, isInstitutionModalOpen, isHrgmsModalOpen, selectedAuditEvent, canManageHrgms]);
 
   const handleNotificationToggle = async () => {
     if (notificationsEnabled) {
@@ -5703,6 +5822,120 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
     setTimeout(() => setToastMessage(null), 3000);
   };
 
+  // ------------------------------------------------------------------
+  // HRGMS — Harga Emas Malaysia System (direktori ar-rahnu)
+  // ------------------------------------------------------------------
+
+  const openHrgmsModal = (institution: HrgmsInstitution | null) => {
+    if (!canManageHrgms) {
+      denyPermission('hrgms_manage', 'selenggara HRGMS');
+      return;
+    }
+    setEditingHrgmsInstitution(institution);
+    setIsHrgmsModalOpen(true);
+  };
+
+  const handleSaveHrgmsInstitution = (institutionData: HrgmsInstitution) => {
+    if (!canManageHrgms) {
+      denyPermission('hrgms_manage', 'selenggara HRGMS');
+      return;
+    }
+    const normalized = normalizeHrgmsInstitution({
+      ...institutionData,
+      name: String(institutionData?.name || '').trim().replace(/\s+/g, ' '),
+      shortName: String(institutionData?.shortName || '').trim().replace(/\s+/g, ' ')
+    });
+    const editingId = editingHrgmsInstitution?.id ?? '';
+    const nameKey = normalized.name.toLowerCase();
+    const duplicate = hrgmsInstitutions.find(item =>
+      isRecordVisible(item) &&
+      item.id !== editingId &&
+      (item.name.trim().toLowerCase() === nameKey || item.slug.trim().toLowerCase() === normalized.slug.trim().toLowerCase())
+    );
+    if (!normalized.name || duplicate) {
+      setToastMessage(duplicate
+        ? 'Nama atau slug institusi HRGMS sudah digunakan.'
+        : 'Sila isi nama institusi HRGMS.');
+      setTimeout(() => setToastMessage(null), 4000);
+      return;
+    }
+    const timestamp = new Date().toISOString();
+    if (editingId) {
+      setHrgmsInstitutions(prev => prev.map(item => item.id === editingId
+        ? { ...item, ...normalized, id: editingId, ...auditUpdate('hrgms_institution', timestamp) }
+        : item));
+      setToastMessage(`Institusi HRGMS "${normalized.name}" berjaya dikemaskini!`);
+    } else {
+      setHrgmsInstitutions(prev => [...prev, {
+        ...normalized,
+        id: `hrgms-${Date.now()}`,
+        ...auditCreate('hrgms_institution', timestamp)
+      }]);
+      setToastMessage(`Institusi HRGMS baharu "${normalized.name}" berjaya ditambah!`);
+    }
+    // Harga/parameter rujukan ar-rahnu ialah data audit-sensitif.
+    void recordAuditActivity(supabaseClient, 'PARAMETER_CHANGED', 'HRGMS', 'hrgms', String(editingId || normalized.slug), {
+      name: normalized.name,
+      slug: normalized.slug,
+      category: normalized.category,
+      state: normalized.state,
+      previousPrices: editingHrgmsInstitution?.prices ?? null,
+      prices: normalized.prices,
+      margins: normalized.margins,
+      terms: normalized.terms,
+      ujrahRates: normalized.ujrahRates,
+      tierDataVerified: normalized.tierDataVerified,
+      changedBy: describeRecordActor(recordActor)
+    });
+    setIsHrgmsModalOpen(false);
+    setEditingHrgmsInstitution(null);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handleDeleteHrgmsInstitution = (id: string) => {
+    if (!canManageHrgms) {
+      denyPermission('hrgms_manage', 'untuk memadam institusi HRGMS');
+      return;
+    }
+    if (visibleHrgmsInstitutions.length <= 1) {
+      setToastMessage('Perlu sekurang-kurangnya 1 institusi HRGMS aktif dalam sistem.');
+      setTimeout(() => setToastMessage(null), 3000);
+      return;
+    }
+    const institution = hrgmsInstitutions.find(item => item.id === id);
+    const deletedAt = new Date().toISOString();
+    setHrgmsInstitutions(prev => prev.map(item =>
+      item.id === id ? { ...item, deletedAt, ...auditDelete('hrgms_institution', deletedAt) } : item
+    ));
+    setToastMessage(`Institusi HRGMS "${getHrgmsInstitutionLabel(institution)}" ditandakan sebagai dipadam.`);
+    void recordAuditActivity(supabaseClient, 'PARAMETER_CHANGED', 'HRGMS', 'hrgms', String(id), {
+      name: getHrgmsInstitutionLabel(institution),
+      deletedBy: describeRecordActor(recordActor)
+    });
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handleResetHrgmsInstitutions = () => {
+    if (!canManageHrgms) {
+      denyPermission('hrgms_manage', 'untuk menetap semula direktori HRGMS');
+      return;
+    }
+    setHrgmsInstitutions(prev => resetRecordsPreservingDeleted(
+      normalizeHrgmsInstitutions(HRGMS_SEED_INSTITUTIONS),
+      prev
+    ));
+    setHrgmsSettings(prev => normalizeHrgmsSettings({ ...HRGMS_DEFAULT_SETTINGS, ...prev, priceUpdatedAt: new Date().toISOString() }));
+    setToastMessage('Direktori HRGMS telah dimuat semula ke senarai rujukan asal.');
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handleRefreshHrgmsInstitutions = () => {
+    setHrgmsSettings(prev => normalizeHrgmsSettings({ ...prev, priceUpdatedAt: new Date().toISOString() }));
+    setToastMessage('Cap masa harga HRGMS dikemas kini. Sumber harga rasmi kekal di halaman rujukan.');
+    setTimeout(() => setToastMessage(null), 4000);
+    void refreshPageRecords();
+  };
+
   const handleEditSupplier = (supplier) => {
     setEditingSupplier(supplier);
     setIsSupplierModalOpen(true);
@@ -5938,7 +6171,7 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
               title={isSidebarCompact ? 'Selenggara' : undefined}
               onClick={() => setIsMaintenanceMenuOpen(open => !open)}
               className={`w-full flex items-center rounded-xl transition-all duration-200 ${isSidebarCompact ? 'justify-center px-2' : 'justify-between px-4'} py-3 ${
-                activeTab === 'suppliers' || activeTab === 'institutions'
+                activeTab === 'suppliers' || activeTab === 'institutions' || activeTab === 'hrgms'
                   ? theme === 'dark'
                     ? 'bg-corporate-teal-800 text-white font-semibold shadow-inner border border-corporate-teal-700'
                     : 'bg-corporate-teal-100 text-corporate-teal-800 font-semibold border border-corporate-teal-200'
@@ -5948,7 +6181,7 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
               }`}
             >
               <span className={`flex items-center ${isSidebarCompact ? '' : 'space-x-3'}`}>
-                <span className={activeTab === 'suppliers' || activeTab === 'institutions'
+                <span className={activeTab === 'suppliers' || activeTab === 'institutions' || activeTab === 'hrgms'
                   ? theme === 'dark' ? 'text-corporate-magenta-300' : 'text-corporate-magenta-600'
                   : theme === 'dark' ? 'text-corporate-teal-300' : 'text-corporate-teal-600'}>
                   <Settings2 size={20} />
@@ -5986,6 +6219,20 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
                     ? theme === 'dark' ? 'text-corporate-magenta-300' : 'text-corporate-magenta-600'
                     : theme === 'dark' ? 'text-corporate-teal-300' : 'text-corporate-teal-600'} />
                   <span>Institusi &amp; Koperasi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setActiveTab('hrgms'); setIsSidebarOpen(false); }}
+                  className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                    activeTab === 'hrgms'
+                      ? theme === 'dark' ? 'bg-corporate-teal-800 text-white font-semibold' : 'bg-corporate-teal-100 text-corporate-teal-800 font-semibold'
+                      : theme === 'dark' ? 'text-slate-200 hover:bg-corporate-teal-900 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Coins size={17} className={activeTab === 'hrgms'
+                    ? theme === 'dark' ? 'text-corporate-magenta-300' : 'text-corporate-magenta-600'
+                    : theme === 'dark' ? 'text-corporate-teal-300' : 'text-corporate-teal-600'} />
+                  <span>Harga Emas (HRGMS)</span>
                 </button>
               </div>
             )}
@@ -6050,7 +6297,7 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
               <Menu size={22} />
             </button>
             <h2 className={`min-w-0 text-base sm:text-xl md:text-2xl font-bold capitalize tracking-tight truncate flex items-center ${theme === 'dark' ? 'text-slate-800' : 'text-white'}`}>
-              {activeTab === 'audit' ? 'Audit Trail' : activeTab === 'members' ? 'Keahlian Ahli' : activeTab === 'users' ? 'Pengurusan Pengguna' : activeTab === 'ai' ? 'AI Predictive Engine' : activeTab === 'institutions' ? 'Institusi & Koperasi (Bangi)' : activeTab === 'suppliers' ? 'Penyelenggaraan Pembekal' : activeTab === 'assets' ? 'Emas & Asset Inventory' : activeTab === 'transactions' ? 'Pengurusan Surat Gadaian (SAG)' : activeTab === 'sagDocuments' ? 'Pengurusan Surat Akuan Gadaian (SAG)' : 'Executive Dashboard'}
+              {activeTab === 'audit' ? 'Audit Trail' : activeTab === 'members' ? 'Keahlian Ahli' : activeTab === 'users' ? 'Pengurusan Pengguna' : activeTab === 'ai' ? 'AI Predictive Engine' : activeTab === 'hrgms' ? 'Harga Emas Malaysia (HRGMS)' : activeTab === 'institutions' ? 'Institusi & Koperasi (Bangi)' : activeTab === 'suppliers' ? 'Penyelenggaraan Pembekal' : activeTab === 'assets' ? 'Emas & Asset Inventory' : activeTab === 'transactions' ? 'Pengurusan Surat Gadaian (SAG)' : activeTab === 'sagDocuments' ? 'Pengurusan Surat Akuan Gadaian (SAG)' : 'Executive Dashboard'}
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:gap-4">
@@ -10294,6 +10541,22 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
             </div>
           )}
 
+          {/* TAB: HRGMS — HARGA EMAS MALAYSIA SYSTEM */}
+          {activeTab === 'hrgms' && (
+            <HrgmsTab
+              institutions={visibleHrgmsInstitutions}
+              settings={hrgmsSettings}
+              canManage={canManageHrgms}
+              isDark={theme === 'dark'}
+              busy={isRefreshingRecords}
+              onRefresh={handleRefreshHrgmsInstitutions}
+              onCreate={() => openHrgmsModal(null)}
+              onEdit={institution => openHrgmsModal(institution)}
+              onDelete={institution => handleDeleteHrgmsInstitution(institution.id)}
+              onReset={handleResetHrgmsInstitutions}
+            />
+          )}
+
           {/* TAB: AI PREDICTIONS */}
           {activeTab === 'ai' && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -11441,6 +11704,19 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
             setEditingSupplier(null);
           }}
           onSave={handleSaveSupplier}
+        />
+      )}
+
+      {/* NEW / EDIT HRGMS INSTITUTION MODAL */}
+      {isHrgmsModalOpen && (
+        <HrgmsInstitutionModal
+          initialData={editingHrgmsInstitution}
+          institutions={hrgmsInstitutions}
+          onClose={() => {
+            setIsHrgmsModalOpen(false);
+            setEditingHrgmsInstitution(null);
+          }}
+          onSave={handleSaveHrgmsInstitution}
         />
       )}
 
