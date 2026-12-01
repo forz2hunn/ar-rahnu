@@ -17,9 +17,9 @@ import {
   HRGMS_MIN_MARGIN_PERCENT,
   HRGMS_MIN_TERM_MONTHS,
   HRGMS_MIN_UJRAH_RATE,
-  HRGMS_PURITY_OPTIONS,
   HRGMS_PURITIES,
   HRGMS_TIER_OPTIONS,
+  HRGMS_VISIBLE_PURITY_OPTIONS,
   createEmptyHrgmsInstitution,
   getHrgmsInstitutionLabel,
   type HrgmsInstitution,
@@ -155,7 +155,7 @@ export function HrgmsInstitutionModal({ initialData, institutions, onClose, onSa
     if (parsed > 0) accumulator[purity] = parsed;
     return accumulator;
   }, {});
-  const priceCount = Object.keys(priceValues).length;
+  const focusPrice = toNumber(form.prices[HRGMS_DEFAULT_PURITY]);
 
   const margins = HRGMS_TIER_OPTIONS.reduce<Record<HrgmsTierKey, number>>((accumulator, tier) => {
     accumulator[tier.key] = toNumber(form.margins[tier.key]);
@@ -167,7 +167,7 @@ export function HrgmsInstitutionModal({ initialData, institutions, onClose, onSa
 
   const nameError = !nameKey ? 'Nama institusi wajib diisi.' : duplicateName ? 'Nama institusi sudah digunakan.' : '';
   const slugError = duplicateSlug ? 'Slug institusi sudah digunakan.' : '';
-  const priceError = priceCount === 0 ? 'Sekurang-kurangnya satu harga marhun (RM/gram) perlu diisi.' : '';
+  const priceError = focusPrice <= 0 ? 'Harga marhun 999 (24K) (RM/gram) perlu diisi.' : '';
   const marginError = marginInvalid
     ? `Margin setiap tier mesti antara ${HRGMS_MIN_MARGIN_PERCENT}% dan ${HRGMS_MAX_MARGIN_PERCENT}% (had sistem).`
     : '';
@@ -339,11 +339,11 @@ export function HrgmsInstitutionModal({ initialData, institutions, onClose, onSa
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-bold text-slate-800">Harga marhun (RM / gram)</h4>
               <span className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-slate-500">
-                {priceCount} daripada {HRGMS_PURITIES.length} karat diisi
+                Fokus 999 (24K)
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {HRGMS_PURITY_OPTIONS.map(option => (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => (
                 <div key={option.key} className="space-y-1">
                   <label htmlFor={`hrgms-price-${option.key}`} className={labelClass}>{option.label}</label>
                   <input

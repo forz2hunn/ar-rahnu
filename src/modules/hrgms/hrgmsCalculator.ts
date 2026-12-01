@@ -33,7 +33,14 @@
  */
 
 import { roundMoney } from '../../lib/money';
-import { HRGMS_PURITIES, type HrgmsInstitution, type HrgmsPurity } from './hrgmsData';
+import {
+  HRGMS_DEFAULT_PURITY,
+  HRGMS_PURITIES,
+  type HrgmsInstitution,
+  type HrgmsPurity
+} from './hrgmsData';
+
+const HRGMS_CALCULATOR_PURITIES: HrgmsPurity[] = ['999'];
 
 // ---------------------------------------------------------------------------
 // Jenis
@@ -306,7 +313,7 @@ export const buildHrgmsCalculatorComparison = (options: {
   let totalGoldValue = 0;
   items.forEach(item => {
     const weight = Number(item.weight) || 0;
-    const karat = HRGMS_PURITIES.includes(item.karat) ? item.karat : '916';
+    const karat = HRGMS_CALCULATOR_PURITIES.includes(item.karat) ? item.karat : HRGMS_DEFAULT_PURITY;
     const averagePrice = averageHrgmsPrice(
       selectedIds.map(id => byId.get(id)).filter((entry): entry is HrgmsCalculatorInstitution => Boolean(entry)),
       karat
@@ -329,7 +336,7 @@ export const buildHrgmsCalculatorComparison = (options: {
           goldValue += item.weight * ownPrice;
           return;
         }
-        const fallback = averageHrgmsPrice(universe, item.karat);
+        const fallback = averageHrgmsPrice(universe, HRGMS_DEFAULT_PURITY);
         if (fallback > 0) usesAverage = true;
         goldValue += item.weight * fallback;
       });
@@ -884,7 +891,7 @@ const mergeHrgmsPriceMaps = (
   referencePrices: Partial<Record<HrgmsPurity, number>> | undefined
 ): Partial<Record<HrgmsPurity, number>> => {
   const result: Partial<Record<HrgmsPurity, number>> = {};
-  HRGMS_PURITIES.forEach(purity => {
+  HRGMS_CALCULATOR_PURITIES.forEach(purity => {
     const storePrice = Number(storePrices?.[purity]);
     const referencePrice = Number(referencePrices?.[purity]);
     const price = storePrice > 0 ? storePrice : referencePrice > 0 ? referencePrice : 0;

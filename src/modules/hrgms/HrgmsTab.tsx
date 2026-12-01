@@ -36,9 +36,9 @@ import {
   HRGMS_DEFAULT_PURITY,
   HRGMS_MAX_MARGIN_PERCENT,
   HRGMS_MIN_MARGIN_PERCENT,
-  HRGMS_PURITY_OPTIONS,
   HRGMS_REFERENCE_INSTITUTIONS,
   HRGMS_TIER_OPTIONS,
+  HRGMS_VISIBLE_PURITY_OPTIONS,
   buildHrgmsLoanEstimate,
   buildHrgmsSourceUrl,
   filterHrgmsInstitutions,
@@ -322,7 +322,7 @@ export function HrgmsTab({
               Perbandingan Ar-Rahnu Malaysia
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
-              Bandingkan kadar upah simpan dan nilai pinjaman dari pelbagai institusi Ar-Rahnu. Halaman ini membandingkan harga marhun emas (916 dan karat lain) daripada pelbagai institusi Ar-Rahnu di Malaysia. Gunakan jadual di bawah untuk semak harga rujukan, kemudian buka kalkulator Ar-Rahnu untuk anggaran pinjaman. Anggaran bukan tawaran rasmi institusi.
+              Bandingkan kadar upah simpan dan nilai pinjaman dari pelbagai institusi Ar-Rahnu. Halaman ini membandingkan harga marhun emas 999 (24K) daripada pelbagai institusi Ar-Rahnu di Malaysia. Gunakan jadual di bawah untuk semak harga rujukan, kemudian buka kalkulator Ar-Rahnu untuk anggaran pinjaman. Anggaran bukan tawaran rasmi institusi.
             </p>
             <p className="mt-2 text-[11px] text-slate-400">
               Data dikemas kini: {formatHrgmsDateTime(settings?.priceUpdatedAt)}
@@ -400,11 +400,11 @@ export function HrgmsTab({
               Pilih Jenis Emas
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
-              Harga rujukan marhun bagi setiap gram mengikut ketulenan.
+              HRGMS kini memfokuskan kepada emas 999 (24K). Harga rujukan marhun bagi setiap gram.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {HRGMS_PURITY_OPTIONS.map(option => {
+            {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => {
               const isActive = option.key === purity;
               const count = activeInstitutions.filter(institution => getHrgmsPrice(institution, option.key) > 0).length;
               return (
@@ -432,7 +432,7 @@ export function HrgmsTab({
       {/* LANGKAH RINGKAS */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {[
-          { step: 'Langkah 1', title: 'Pilih jenis emas', copy: 'Mulakan dengan 916 atau karat emas sebenar.' },
+          { step: 'Langkah 1', title: 'Pilih jenis emas', copy: 'Fokus emas 999 (24K) sahaja.' },
           { step: 'Langkah 2', title: 'Kira anggaran pinjaman', copy: 'Tekan Kira Pinjaman pada institusi pilihan.' },
           { step: 'Langkah 3', title: 'Cari cawangan rasmi', copy: 'Buka lokasi cawangan selepas banding nilai.' }
         ].map(item => (
@@ -639,7 +639,7 @@ export function HrgmsTab({
                           value={item.karat}
                           onChange={event => updateCompareItem(item.id, { karat: normalizeHrgmsPurity(event.target.value) })}
                         >
-                          {HRGMS_PURITY_OPTIONS.map(option => (
+                          {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => (
                             <option key={option.key} value={option.key}>{option.label}</option>
                           ))}
                         </select>
@@ -803,7 +803,7 @@ export function HrgmsTab({
           <div>
             <p className="text-sm font-bold text-slate-800">Senarai Harga Ar-Rahnu</p>
             <p className="mt-0.5 text-xs text-slate-500">
-              Harga rujukan marhun (RM/gram) bagi semua ketulenan. Klik Butiran untuk maklumat penuh institusi.
+              Harga rujukan marhun (RM/gram) bagi 999 (24K). Klik Butiran untuk maklumat penuh institusi.
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-500">
@@ -818,7 +818,7 @@ export function HrgmsTab({
                 {isCompareMode && <th className="px-3 py-3">Pilih</th>}
                 <th className="px-3 py-3">Institusi</th>
                 <th className="px-3 py-3">Kategori</th>
-                {HRGMS_PURITY_OPTIONS.map(option => (
+                {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => (
                   <th key={option.key} className={`px-3 py-3 text-right ${option.key === purity ? 'text-corporate-teal-700' : ''}`}>
                     {option.shortLabel}
                   </th>
@@ -832,7 +832,7 @@ export function HrgmsTab({
             <tbody className="divide-y divide-slate-100">
               {paginated.length === 0 && (
                 <tr>
-                  <td colSpan={isCompareMode ? 13 : 12} className="p-8 text-center text-slate-600">
+                  <td colSpan={6 + HRGMS_VISIBLE_PURITY_OPTIONS.length + (isCompareMode ? 1 : 0)} className="p-8 text-center text-slate-600">
                     Tiada institusi ditemui. Ubah penapis atau tambah institusi baharu.
                   </td>
                 </tr>
@@ -879,7 +879,7 @@ export function HrgmsTab({
                       </div>
                     </td>
                     <td className="px-3 py-3 text-xs font-semibold text-slate-600">{institution.category}</td>
-                    {HRGMS_PURITY_OPTIONS.map(option => {
+                    {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => {
                       const price = getHrgmsPrice(institution, option.key);
                       const isActive = option.key === purity;
                       return (
@@ -1068,7 +1068,7 @@ export function HrgmsTab({
               <div>
                 <p className="mb-2 text-sm font-bold text-slate-800">Harga Emas Semasa</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                  {HRGMS_PURITY_OPTIONS.map(option => {
+                  {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => {
                     const price = getHrgmsPrice(detailInstitution, option.key);
                     return (
                       <div key={option.key} className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-center">
@@ -1187,7 +1187,7 @@ export function HrgmsTab({
                       onChange={event => setCalculatorPurity(normalizeHrgmsPurity(event.target.value))}
                       className={inputClass}
                     >
-                      {HRGMS_PURITY_OPTIONS.map(option => (
+                      {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => (
                         <option key={option.key} value={option.key} disabled={getHrgmsPrice(detailInstitution, option.key) <= 0}>
                           {option.label}{getHrgmsPrice(detailInstitution, option.key) <= 0 ? ' — tiada data' : ''}
                         </option>

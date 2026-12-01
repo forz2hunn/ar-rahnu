@@ -29,7 +29,7 @@ export const HRGMS_MIN_TERM_MONTHS = 1;
 export const HRGMS_MAX_TERM_MONTHS = 36;
 export const HRGMS_MAX_WEIGHT_GRAMS = 100000;
 
-export type HrgmsPurity = '999' | '950' | '916' | '875' | '835' | '750';
+export type HrgmsPurity = '999';
 export type HrgmsTierKey = 'tier1' | 'tier2' | 'tier3';
 
 export type HrgmsPurityOption = {
@@ -41,16 +41,12 @@ export type HrgmsPurityOption = {
 };
 
 export const HRGMS_PURITY_OPTIONS: HrgmsPurityOption[] = [
-  { key: '999', label: '999 (24K)', shortLabel: '999', karat: '24K', fineness: 0.999 },
-  { key: '950', label: '950 (23K)', shortLabel: '950', karat: '23K', fineness: 0.95 },
-  { key: '916', label: '916 (22K)', shortLabel: '916', karat: '22K', fineness: 0.916 },
-  { key: '875', label: '875 (21K)', shortLabel: '875', karat: '21K', fineness: 0.875 },
-  { key: '835', label: '835 (20K)', shortLabel: '835', karat: '20K', fineness: 0.835 },
-  { key: '750', label: '750 (18K)', shortLabel: '750', karat: '18K', fineness: 0.75 }
+  { key: '999', label: '999 (24K)', shortLabel: '999', karat: '24K', fineness: 0.999 }
 ];
 
-export const HRGMS_PURITIES: HrgmsPurity[] = HRGMS_PURITY_OPTIONS.map(option => option.key);
-export const HRGMS_DEFAULT_PURITY: HrgmsPurity = '916';
+export const HRGMS_PURITIES: HrgmsPurity[] = ['999'];
+export const HRGMS_DEFAULT_PURITY: HrgmsPurity = '999';
+export const HRGMS_VISIBLE_PURITY_OPTIONS: HrgmsPurityOption[] = HRGMS_PURITY_OPTIONS;
 export const HRGMS_DEFAULT_TIER: HrgmsTierKey = 'tier1';
 export const HRGMS_DEFAULT_TERM_MONTHS = 6;
 export const HRGMS_DEFAULT_WEIGHT_GRAMS = 10;
@@ -631,7 +627,9 @@ const toBoundedNumber = (value: unknown, min: number, max: number, fallback: num
 
 export const normalizeHrgmsPurity = (value: unknown): HrgmsPurity => {
   const candidate = typeof value === 'string' ? value.trim() : '';
-  return HRGMS_PURITIES.includes(candidate as HrgmsPurity) ? (candidate as HrgmsPurity) : HRGMS_DEFAULT_PURITY;
+  return HRGMS_VISIBLE_PURITY_OPTIONS.some(option => option.key === candidate)
+    ? (candidate as HrgmsPurity)
+    : HRGMS_DEFAULT_PURITY;
 };
 
 export const normalizeHrgmsTier = (value: unknown): HrgmsTierKey => {
@@ -642,7 +640,7 @@ export const normalizeHrgmsTier = (value: unknown): HrgmsTierKey => {
 };
 
 export const resolveHrgmsPurityOption = (value: unknown): HrgmsPurityOption =>
-  HRGMS_PURITY_OPTIONS.find(option => option.key === normalizeHrgmsPurity(value)) || HRGMS_PURITY_OPTIONS[2];
+  HRGMS_PURITY_OPTIONS.find(option => option.key === normalizeHrgmsPurity(value)) || HRGMS_VISIBLE_PURITY_OPTIONS[0];
 
 export const getHrgmsPurityLabel = (value: unknown): string => resolveHrgmsPurityOption(value).label;
 
