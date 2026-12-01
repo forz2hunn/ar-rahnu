@@ -391,44 +391,6 @@ export function HrgmsTab({
         ))}
       </div>
 
-      {/* PILIH JENIS EMAS */}
-      <div className={cardClass}>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="flex items-center gap-2 text-sm font-bold text-slate-800">
-              <Coins size={16} className="text-corporate-teal-600" />
-              Pilih Jenis Emas
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              HRGMS kini memfokuskan kepada emas 999 (24K). Harga rujukan marhun bagi setiap gram.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {HRGMS_VISIBLE_PURITY_OPTIONS.map(option => {
-              const isActive = option.key === purity;
-              const count = activeInstitutions.filter(institution => getHrgmsPrice(institution, option.key) > 0).length;
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  onClick={() => { setPurity(option.key); setPage(1); }}
-                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95 ${
-                    isActive
-                      ? 'border-corporate-teal-500 bg-corporate-teal-600 text-white shadow-md shadow-corporate-teal-950/20'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-corporate-teal-300 hover:bg-corporate-teal-50'
-                  }`}
-                >
-                  {option.label}
-                  <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-black ${isActive ? 'bg-white/20' : 'bg-slate-200 text-slate-600'}`}>
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
       {/* LANGKAH RINGKAS */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {[
