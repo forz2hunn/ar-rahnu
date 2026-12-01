@@ -57,6 +57,17 @@ export const HRGMS_TIER_OPTIONS: { key: HrgmsTierKey; label: string; description
   { key: 'tier3', label: 'Tier 3 (Premium)', description: 'Pakej premium untuk nilai marhun besar atau pelanggan korporat.' }
 ];
 
+/** Ketulenan 999 (24K) digunakan sebagai harga spot emas rujukan HRGMS. */
+export const HRGMS_GOLD_SPOT_PURITY: HrgmsPurity = '999';
+
+/** Kira purata harga spot daripada institution HRGMS yang menawarkan ketulenan 999. */
+export const getHrgmsGoldSpotPrice = (
+  institutions: HrgmsInstitution[]
+): number => {
+  const summary = summarizeHrgmsPrices(institutions, HRGMS_GOLD_SPOT_PURITY);
+  return summary.average;
+};
+
 // ---------------------------------------------------------------------------
 // Jenis data
 // ---------------------------------------------------------------------------
@@ -256,7 +267,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Syarikat Swasta',
     operator: "Ar-Rahnu X'Change Sdn Bhd",
     state: 'Kebangsaan',
-    prices: { '999': 543.81, '950': 516.62, '916': 498.49, '875': 475.84, '835': 453.18, '750': 407.86 },
+    prices: { '999': 543.81 },
     margins: { tier1: 65, tier2: 80, tier3: 80 },
     terms: { tier1: 6, tier2: 9, tier3: 9 },
     ujrahRates: { tier1: 0.7, tier2: 0.8, tier3: 0.8 },
@@ -285,7 +296,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Yayasan',
     operator: 'Yayasan Pembangunan Ekonomi Islam Malaysia (YaPEIM)',
     state: 'Kebangsaan',
-    prices: { '999': 523, '950': 497, '916': 479, '875': 458, '835': 437, '750': 393 },
+    prices: { '999': 523 },
     margins: { tier1: 70, tier2: 80, tier3: 80 },
     terms: { tier1: 6, tier2: 10, tier3: 10 },
     ujrahRates: { tier1: 0.9, tier2: 1, tier3: 1 },
@@ -311,7 +322,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Bank',
     operator: 'Bank Pertanian Malaysia Berhad (Agrobank)',
     state: 'Kebangsaan',
-    prices: { '999': 622.79, '950': 592.24, '916': 571.04, '875': 545.48, '835': 520.55, '750': 467.56 },
+    prices: { '999': 622.79 },
     margins: { tier1: 60, tier2: 80, tier3: 80 },
     terms: { tier1: 6, tier2: 36, tier3: 36 },
     ujrahRates: { tier1: 0.55, tier2: 0.65, tier3: 0.8 },
@@ -337,7 +348,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Syarikat Swasta',
     operator: 'Pos Malaysia Berhad',
     state: 'Kebangsaan',
-    prices: { '999': 532.72, '950': 506.32, '916': 479.44, '875': 463.32, '835': 442.3, '750': 399.78 },
+    prices: { '999': 532.72 },
     margins: { tier1: 75, tier2: 75, tier3: 75 },
     terms: { tier1: 6, tier2: 9, tier3: 9 },
     ujrahRates: { tier1: 0.75, tier2: 0.75, tier3: 0.75 },
@@ -357,7 +368,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Bank',
     operator: 'Bank Muamalat Malaysia Berhad',
     state: 'Kebangsaan',
-    prices: { '999': 537.67, '950': 511.3, '916': 493, '875': 470.93, '835': 449.4, '750': 403.66 },
+    prices: { '999': 537.67 },
     margins: { tier1: 80, tier2: 80, tier3: 80 },
     terms: { tier1: 6, tier2: 18, tier3: 18 },
     ujrahRates: { tier1: 0.75, tier2: 0.75, tier3: 0.75 },
@@ -377,7 +388,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Agensi Negeri',
     operator: 'Perbadanan Menteri Besar Kelantan',
     state: 'Kelantan',
-    prices: { '999': 510.66, '950': 485.13, '916': 467.76, '875': 459.59, '835': 426.4, '750': 383 },
+    prices: { '999': 510.66 },
     margins: { tier1: 70, tier2: 70, tier3: 70 },
     terms: { tier1: 6, tier2: 9, tier3: 9 },
     ujrahRates: { tier1: 0.75, tier2: 0.75, tier3: 0.75 },
@@ -397,7 +408,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Kedai Pajak Gadai',
     operator: 'MS Gold',
     state: 'Kebangsaan',
-    prices: { '999': 615, '916': 565, '835': 509, '750': 482 },
+    prices: { '999': 615 },
     margins: { ...HRGMS_FALLBACK_MARGINS },
     terms: { ...HRGMS_FALLBACK_TERMS },
     ujrahRates: { ...HRGMS_FALLBACK_UJRAH },
@@ -420,7 +431,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Agensi Kerajaan',
     operator: 'Tekun Nasional',
     state: 'Kebangsaan',
-    prices: { '999': 505.33, '950': 480.06, '916': 463.22, '875': 442.16, '835': 421.1, '750': 378.99 },
+    prices: { '999': 505.33 },
     margins: { ...HRGMS_FALLBACK_MARGINS },
     terms: { ...HRGMS_FALLBACK_TERMS },
     ujrahRates: { ...HRGMS_FALLBACK_UJRAH },
@@ -440,14 +451,14 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Syarikat Swasta',
     operator: 'Ar-Rahnu Cahaya',
     state: 'Kebangsaan',
-    prices: { '999': 549, '916': 502, '835': 365, '750': 320 },
+    prices: { '999': 549 },
     margins: { tier1: 80, tier2: 80, tier3: 80 },
     terms: { tier1: 6, tier2: 12, tier3: 12 },
     ujrahRates: { tier1: 1.25, tier2: 1.25, tier3: 1.25 },
     loanLimits: buildLoanLimits('Tidak dinyatakan secara rasmi', '', '', '', ''),
     additionalInfo: buildAdditionalInfo(false, true, true, false),
     notes: [
-      'Harga bagi ketulenan 950 dan 875 tidak diterbitkan oleh pihak institusi.',
+      'Harga bagi ketulenan lain tidak diterbitkan oleh pihak institusi.',
       'Had pinjaman maksimum tidak dinyatakan secara rasmi.',
       'Tempoh boleh diperbaharui setiap bulan.'
     ],
@@ -464,7 +475,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Koperasi',
     operator: 'Koperasi Profesional Malaysia Berhad',
     state: 'Kebangsaan',
-    prices: { '999': 524.36, '950': 498.14, '916': 480.31, '875': 471.92, '835': 437.84, '750': 393.27 },
+    prices: { '999': 524.36 },
     margins: { ...HRGMS_FALLBACK_MARGINS },
     terms: { ...HRGMS_FALLBACK_TERMS },
     ujrahRates: { ...HRGMS_FALLBACK_UJRAH },
@@ -484,7 +495,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Agensi Negeri',
     operator: 'Majlis Agama Islam dan Adat Melayu Terengganu (MAIDAM)',
     state: 'Terengganu',
-    prices: { '999': 543.81, '950': 516.62, '916': 498.51, '875': 475.83, '835': 454.08, '750': 407.86 },
+    prices: { '999': 543.81 },
     margins: { tier1: 80, tier2: 80, tier3: 80 },
     terms: { tier1: 12, tier2: 12, tier3: 12 },
     ujrahRates: { tier1: 1, tier2: 1, tier3: 1 },
@@ -510,13 +521,13 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Koperasi',
     operator: 'Koperasi Sahabat',
     state: 'Kebangsaan',
-    prices: { '999': 503.69, '950': 478.51, '916': 461.38, '835': 420.58, '750': 377.77 },
+    prices: { '999': 503.69 },
     margins: { tier1: 65, tier2: 80, tier3: 80 },
     terms: { tier1: 6, tier2: 12, tier3: 12 },
     ujrahRates: { tier1: 0.7, tier2: 0.8, tier3: 0.8 },
     loanLimits: buildLoanLimits('RM50,000 (bukan ahli)', 'RM100,000 (ahli)', 'RM150,000 (ahli)', 'RM150,000', 'RM150,000'),
     additionalInfo: buildAdditionalInfo(true, true, true, true),
-    notes: ['Keahlian koperasi diperlukan untuk had pinjaman maksimum.', 'Harga ketulenan 875 tidak diterbitkan.'],
+    notes: ['Keahlian koperasi diperlukan untuk had pinjaman maksimum.'],
     branchUrl: 'https://www.sahabatarrahnu.com.my',
     officialUrl: 'https://www.sahabatarrahnu.com.my',
     priceUpdatedAt: '2025-06-01T00:00:00.000Z',
@@ -530,7 +541,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Koperasi',
     operator: 'Koperasi Tentera (Raees)',
     state: 'Kebangsaan',
-    prices: { '999': 547.32, '950': 519.96, '916': 501.71, '875': 478.91, '835': 456.1, '750': 410.49 },
+    prices: { '999': 547.32 },
     margins: { ...HRGMS_FALLBACK_MARGINS },
     terms: { ...HRGMS_FALLBACK_TERMS },
     ujrahRates: { ...HRGMS_FALLBACK_UJRAH },
@@ -550,7 +561,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Koperasi',
     operator: 'Koperasi Kakitangan Kerajaan Malaysia Berhad',
     state: 'Kebangsaan',
-    prices: { '999': 513, '950': 487.35, '916': 469.91, '875': 461.7, '835': 428.36, '750': 384.75 },
+    prices: { '999': 513 },
     margins: { tier1: 70, tier2: 70, tier3: 70 },
     terms: { tier1: 6, tier2: 10, tier3: 10 },
     ujrahRates: { tier1: 0.7, tier2: 0.7, tier3: 0.7 },
@@ -573,7 +584,7 @@ export const HRGMS_SEED_INSTITUTIONS: HrgmsInstitution[] = [
     category: 'Koperasi',
     operator: 'Koperasi Putrajaya Berhad',
     state: 'Kebangsaan',
-    prices: { '999': 613.1, '950': 582.45, '916': 561.6, '875': 536.46, '835': 511.94, '750': 459.83 },
+    prices: { '999': 613.1 },
     margins: { ...HRGMS_FALLBACK_MARGINS },
     terms: { ...HRGMS_FALLBACK_TERMS },
     ujrahRates: { ...HRGMS_FALLBACK_UJRAH },
@@ -780,7 +791,7 @@ export const createEmptyHrgmsInstitution = (): HrgmsInstitution => ({
   category: 'Koperasi',
   operator: '',
   state: 'Kebangsaan',
-  prices: {},
+  prices: { '999': 0 },
   margins: { ...HRGMS_FALLBACK_MARGINS },
   terms: { ...HRGMS_FALLBACK_TERMS },
   ujrahRates: { ...HRGMS_FALLBACK_UJRAH },

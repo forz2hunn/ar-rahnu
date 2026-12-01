@@ -406,7 +406,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '~0.65-0.75',
     storageFeeTier2: '~0.65-0.75',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'PKB',
@@ -423,7 +423,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '~0.75',
     storageFeeTier2: '~0.75',
-    prices: { '750': 383, '835': 426.4, '875': 459.59, '916': 467.76, '950': 485.13, '999': 510.66 }
+    prices: { '999': 510.66 }
   },
   {
     id: 'ARAGRO',
@@ -440,7 +440,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'RM300,000',
     storageFeeTier1: '0.55',
     storageFeeTier2: '0.65',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'ARBIMB',
@@ -457,7 +457,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'RM250,000',
     storageFeeTier1: '0.6',
     storageFeeTier2: '0.7',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'MUAMALAT',
@@ -474,7 +474,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'RM500,000',
     storageFeeTier1: '~0.75',
     storageFeeTier2: '~0.75',
-    prices: { '750': 417.22, '835': 464.51, '875': 486.76, '916': 509.57, '950': 528.48, '999': 555.74 }
+    prices: { '999': 555.74 }
   },
   {
     id: 'ARBRX',
@@ -491,7 +491,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '0.60-0.85',
     storageFeeTier2: '0.60-0.85',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'ARBIRO',
@@ -508,7 +508,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: 'N/A',
     storageFeeTier2: 'N/A',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'CAHAYA',
@@ -525,7 +525,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '1.25',
     storageFeeTier2: '1.25',
-    prices: { '750': 30, '835': 100, '875': 55, '916': 10, '950': 6.5, '999': 3 }
+    prices: { '999': 3 }
   },
   {
     id: 'ARCIMB',
@@ -542,7 +542,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '~0.75',
     storageFeeTier2: '~0.75',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'ARCOOP',
@@ -559,7 +559,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '~0.75',
     storageFeeTier2: '~0.85',
-    prices: { '750': 417, '835': 417, '875': 486, '916': 509, '950': 528, '999': 556 }
+    prices: { '999': 556 }
   },
   {
     id: 'KSKMAS',
@@ -576,7 +576,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '0.7',
     storageFeeTier2: '0.7',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'AREXPRESS',
@@ -593,7 +593,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '1',
     storageFeeTier2: '1',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'KOPETRO',
@@ -610,7 +610,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '1',
     storageFeeTier2: '0.92',
-    prices: { '750': 393.27, '835': 437.84, '875': 471.92, '916': 480.31, '950': 498.14, '999': 524.36 }
+    prices: { '999': 524.36 }
   },
   {
     id: 'ARKT',
@@ -627,7 +627,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '0.55',
     storageFeeTier2: '0.79',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'KOPONAS',
@@ -644,7 +644,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '1',
     storageFeeTier2: '1',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'MAIDAM',
@@ -661,7 +661,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '1',
     storageFeeTier2: '1',
-    prices: { '750': 407.86, '835': 454.08, '875': 475.83, '916': 498.51, '950': 516.62, '999': 543.81 }
+    prices: { '999': 543.81 }
   },
   {
     id: 'KPDRM',
@@ -678,7 +678,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'RM300,000 cumulative',
     storageFeeTier1: 'N/A',
     storageFeeTier2: 'N/A',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'ARPOS',
@@ -695,7 +695,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'RM250,000',
     storageFeeTier1: '~0.75',
     storageFeeTier2: '~0.75',
-    prices: { '750': 386.16, '835': 427.23, '875': 447.53, '916': 463.11, '950': 489.07, '999': 514.57 }
+    prices: { '999': 514.57 }
   },
   {
     id: 'ARPG',
@@ -712,7 +712,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '~0.75',
     storageFeeTier2: '~0.75',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'ARRHB',
@@ -729,7 +729,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '~0.65-0.80',
     storageFeeTier2: '~0.65-0.80',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'ARSAHABAT',
@@ -746,7 +746,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '0.65-0.75',
     storageFeeTier2: '0.75-0.85',
-    prices: {}
+    prices: { '999': 0 }
   },
   {
     id: 'TEKUN',
@@ -763,7 +763,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '0.5',
     storageFeeTier2: '0.75-0.85',
-    prices: { '750': 378.99, '835': 421.1, '875': 442.16, '916': 463.22, '950': 480.06, '999': 505.33 }
+    prices: { '999': 505.33 }
   },
   {
     id: 'ARX',
@@ -780,7 +780,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '0.65-0.75',
     storageFeeTier2: '0.75-0.85',
-    prices: { '750': 407.86, '835': 453.18, '875': 475.84, '916': 498.49, '950': 516.62, '999': 543.81 }
+    prices: { '999': 543.81 }
   },
   {
     id: 'ARY',
@@ -797,7 +797,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'RM150,000 (Bisnes agg)',
     storageFeeTier1: '0.9',
     storageFeeTier2: '1',
-    prices: { '750': 393, '835': 437, '875': 458, '916': 479, '950': 497, '999': 523 }
+    prices: { '999': 523 }
   },
   {
     id: 'KOBANAS',
@@ -814,7 +814,7 @@ export const HRGMS_CALCULATOR_REFERENCE_ROWS: Omit<HrgmsCalculatorInstitution, '
     maxLoanIndividual: 'N/A',
     storageFeeTier1: '~0.75',
     storageFeeTier2: '~0.75',
-    prices: {}
+    prices: { '999': 0 }
   }
 ];
 
@@ -920,7 +920,7 @@ export const mergeHrgmsCalculatorInstitutions = (
 
   const merged = HRGMS_CALCULATOR_REFERENCE_ROWS.map(reference => {
     const match = findStoreMatch(reference, store);
-    if (!match) return { ...reference, prices: { ...reference.prices }, storeId: null };
+    if (!match) return { ...reference, prices: { '999': 0 }, storeId: null };
     claimed.add(match.id);
     return {
       ...reference,

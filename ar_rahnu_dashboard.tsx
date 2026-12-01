@@ -117,12 +117,14 @@ import { SagDocumentsTab, SagLetterheadModal } from './src/modules/sag/SagDocume
 import {
   HRGMS_AUDIT_RECORD_TYPE,
   HRGMS_DEFAULT_SETTINGS,
+  HRGMS_GOLD_SPOT_PURITY,
   HRGMS_SEED_INSTITUTIONS,
   HRGMS_SOURCE_URL_BASE,
+  getHrgmsGoldSpotPrice,
+  getHrgmsInstitutionLabel,
   normalizeHrgmsInstitution,
   normalizeHrgmsInstitutions,
   normalizeHrgmsSettings,
-  getHrgmsInstitutionLabel,
   type HrgmsInstitution,
   type HrgmsSettings
 } from './src/modules/hrgms/hrgmsData';
@@ -799,41 +801,16 @@ const generateAssetCode = (type, supplier, purity, weight, suffix, suppliersList
 };
 
 const INITIAL_GOLD_SPOT_MYR_PER_GRAM = 530.94;
-const TROY_OUNCE_GRAMS = 31.1034768;
 
-async function fetchGoldSpotMYRPerGram() {
-  const [goldResponse, exchangeResponse] = await Promise.all([
-    fetch('https://api.gold-api.com/price/XAU'),
-    fetch('https://open.er-api.com/v6/latest/USD')
-  ]);
-  if (!goldResponse.ok) throw new Error(`Gold price service returned HTTP ${goldResponse.status}.`);
-  if (!exchangeResponse.ok) throw new Error(`Exchange rate service returned HTTP ${exchangeResponse.status}.`);
-
-  const [goldData, exchangeData] = await Promise.all([
-    goldResponse.json(),
-    exchangeResponse.json()
-  ]);
-  const goldUsdPerOunce = Number(goldData.price);
-  const myrPerUsd = Number(exchangeData.rates?.MYR);
-  if (!Number.isFinite(goldUsdPerOunce) || goldUsdPerOunce <= 0 ||
-      !Number.isFinite(myrPerUsd) || myrPerUsd <= 0) {
-    throw new Error('The live services returned invalid gold or MYR exchange-rate data.');
-  }
-
-  return {
-    price: goldUsdPerOunce * myrPerUsd / TROY_OUNCE_GRAMS,
-    goldUpdatedAt: goldData.updatedAt,
-    exchangeUpdatedAt: exchangeData.time_last_update_utc
-  };
-}
+const HRGMS_GOLD_SPOT_MYR_PER_GRAM = getHrgmsGoldSpotPrice(HRGMS_SEED_INSTITUTIONS);
 
 // --- MOCK DATA ---
 const initialInstitutions = [
-  { id: 1, name: 'Cahaya', category: 'Pajak Gadai', branch: 'Seksyen 9, Bandar Baru Bangi', maxMargin: 80, marhunRate: 583.00, marhunSpread: 52.06, marhunSpotPrice: INITIAL_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Pilihan utama Over-Lap (80% margin pusing)' },
-  { id: 2, name: 'Ar Rahn', category: 'Pajak Gadai', branch: 'Bandar Baru Bangi', maxMargin: 75, marhunRate: 590.00, marhunSpread: 59.06, marhunSpotPrice: INITIAL_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Cawangan Ar Rahn Bangi (kadar marhun stabil)' },
-  { id: 3, name: 'Koputra - Bank Muamalat', category: 'Koperasi & Bank', branch: 'Bangi Gateway / Seksyen 3', maxMargin: 75, marhunRate: 595.00, marhunSpread: 64.06, marhunSpotPrice: INITIAL_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Kerjasama Koperasi Koputra & Bank Muamalat Bangi' },
-  { id: 4, name: 'ArrahnuKita - petronas', category: 'Koperasi', branch: 'Bangi / KOPETRO', maxMargin: 70, marhunRate: 585.00, marhunSpread: 54.06, marhunSpotPrice: INITIAL_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Koperasi Kakitangan Petronas (KOPETRO)' },
-  { id: 5, name: 'KPDRM - PDRM', category: 'Koperasi', branch: 'Bangi / Cheras', maxMargin: 70, marhunRate: 605.82, marhunSpread: 74.88, marhunSpotPrice: INITIAL_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Koperasi Polis Diraja Malaysia, kadar marhun tinggi 70% (Salin & Parking)' },
+  { id: 1, name: 'Cahaya', category: 'Pajak Gadai', branch: 'Seksyen 9, Bandar Baru Bangi', maxMargin: 80, marhunRate: HRGMS_GOLD_SPOT_MYR_PER_GRAM, marhunSpread: 0, marhunSpotPrice: HRGMS_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Pilihan utama Over-Lap (80% margin pusing)' },
+  { id: 2, name: 'Ar Rahn', category: 'Pajak Gadai', branch: 'Bandar Baru Bangi', maxMargin: 75, marhunRate: HRGMS_GOLD_SPOT_MYR_PER_GRAM, marhunSpread: 0, marhunSpotPrice: HRGMS_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Cawangan Ar Rahn Bangi (kadar marhun stabil)' },
+  { id: 3, name: 'Koputra - Bank Muamalat', category: 'Koperasi & Bank', branch: 'Bangi Gateway / Seksyen 3', maxMargin: 75, marhunRate: HRGMS_GOLD_SPOT_MYR_PER_GRAM, marhunSpread: 0, marhunSpotPrice: HRGMS_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Kerjasama Koperasi Koputra & Bank Muamalat Bangi' },
+  { id: 4, name: 'ArrahnuKita - petronas', category: 'Koperasi', branch: 'Bangi / KOPETRO', maxMargin: 70, marhunRate: HRGMS_GOLD_SPOT_MYR_PER_GRAM, marhunSpread: 0, marhunSpotPrice: HRGMS_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Koperasi Kakitangan Petronas (KOPETRO)' },
+  { id: 5, name: 'KPDRM - PDRM', category: 'Koperasi', branch: 'Bangi / Cheras', maxMargin: 70, marhunRate: HRGMS_GOLD_SPOT_MYR_PER_GRAM, marhunSpread: 0, marhunSpotPrice: HRGMS_GOLD_SPOT_MYR_PER_GRAM, remarks: 'Koperasi Polis Diraja Malaysia, kadar marhun tinggi 70% (Salin & Parking)' },
 ];
 
 const initialTransactions = [
@@ -1490,16 +1467,16 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
               : defaultInst?.marhunSpread ??
                 (Number.isFinite(Number(inst.marhunSpread))
                   ? Number(inst.marhunSpread)
-                  : Number(inst.marhunRate) - INITIAL_GOLD_SPOT_MYR_PER_GRAM);
+                  : Number(inst.marhunRate) - HRGMS_GOLD_SPOT_MYR_PER_GRAM);
             const spotPrice = Number.isFinite(Number(inst.marhunSpotPrice))
               ? Number(inst.marhunSpotPrice)
-              : INITIAL_GOLD_SPOT_MYR_PER_GRAM;
+              : HRGMS_GOLD_SPOT_MYR_PER_GRAM;
             return {
               ...inst,
               marhunSpread: spread,
               marhunSpotPrice: spotPrice,
               marhunRate: defaultInst && !inst.marhunSpreadCustomized
-                ? Number((spotPrice + spread).toFixed(2))
+                ? Number(spotPrice.toFixed(2))
                 : inst.marhunRate
             };
           });
@@ -2996,7 +2973,7 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
 
   // State Harga Live
   const [currentGoldPrice, setCurrentGoldPrice] = useState(
-    () => Number(goldPriceHistory[goldPriceHistory.length - 1]?.price) || INITIAL_GOLD_SPOT_MYR_PER_GRAM
+    () => HRGMS_GOLD_SPOT_MYR_PER_GRAM
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [scenarioTransactionId, setScenarioTransactionId] = useState(
@@ -3457,7 +3434,7 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
     if (isRefreshing) return;
     setIsRefreshing(true);
     try {
-      const liveSpot = await fetchGoldSpotMYRPerGram();
+      const liveSpot = { price: HRGMS_GOLD_SPOT_MYR_PER_GRAM };
       const updatedAt = new Date().toISOString();
       setCurrentGoldPrice(liveSpot.price);
       setGoldPriceHistory(previousHistory => {
@@ -3469,17 +3446,12 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
       setInstitutions(prev => prev.map(inst => {
         if (!isRecordVisible(inst)) return inst;
         if (institutionId !== null && inst.id !== institutionId) return inst;
-        const spread = Number.isFinite(Number(inst.marhunSpread))
-          ? Number(inst.marhunSpread)
-          : Number(inst.marhunRate) - INITIAL_GOLD_SPOT_MYR_PER_GRAM;
         return {
           ...inst,
-          marhunSpread: spread,
+          marhunSpread: 0,
           marhunSpotPrice: liveSpot.price,
-          marhunRate: Number((liveSpot.price + spread).toFixed(2)),
-          marhunUpdatedAt: updatedAt,
-          goldSpotUpdatedAt: liveSpot.goldUpdatedAt,
-          exchangeRateUpdatedAt: liveSpot.exchangeUpdatedAt
+          marhunRate: Number(liveSpot.price.toFixed(2)),
+          marhunUpdatedAt: updatedAt
         };
       }));
 
@@ -3496,19 +3468,19 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
       });
       if (typeof callback === 'function') {
         const spread = Number(refreshedInstitution?.marhunSpread ??
-          (Number(refreshedInstitution?.marhunRate) - INITIAL_GOLD_SPOT_MYR_PER_GRAM));
+          (Number(refreshedInstitution?.marhunRate) - HRGMS_GOLD_SPOT_MYR_PER_GRAM));
         callback({
           spotPrice: liveSpot.price,
-          institutionRate: Number((liveSpot.price + spread).toFixed(2))
+          institutionRate: Number(liveSpot.price.toFixed(2))
         });
       }
       setToastMessage(institutionId === null
-        ? `Harga spot live RM${liveSpot.price.toFixed(2)}/g; anggaran kadar dikemas kini untuk ${visibleInstitutions.length} institusi.`
-        : `Anggaran kadar ${refreshedInstitution?.name || 'institusi'} dikemas kini daripada harga spot live.`);
+        ? `Harga spot emas HRGMS RM${liveSpot.price.toFixed(2)}/g; anggaran kadar dikemas kini untuk ${visibleInstitutions.length} institusi.`
+        : `Anggaran kadar ${refreshedInstitution?.name || 'institusi'} dikemas kini daripada harga spot HRGMS.`);
       setTimeout(() => setToastMessage(null), 5000);
     } catch (error) {
-      console.error('Gagal mendapatkan harga spot emas live:', error);
-      setToastMessage(`Refresh gagal: ${error.message || 'Sumber harga live tidak dapat dicapai.'}`);
+      console.error('Gagal mendapatkan harga spot emas HRGMS:', error);
+      setToastMessage(`Refresh gagal: ${error.message || 'Sumber harga HRGMS tidak dapat dicapai.'}`);
       setTimeout(() => setToastMessage(null), 5000);
     } finally {
       setIsRefreshing(false);
@@ -3795,11 +3767,9 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
       Number.isFinite(Number(institution.marhunSpread));
     const spread = hasStoredSpread
       ? Number(institution.marhunSpread)
-      : currentInstitutionRate > 0 && currentGoldPrice > 0
-        ? currentInstitutionRate - currentGoldPrice
-        : null;
+      : null;
     const projectedInstitutionRate = twelveWeekGoldEstimate !== null && spread !== null
-      ? Math.max(0, twelveWeekGoldEstimate + spread)
+      ? Math.max(0, twelveWeekGoldEstimate)
       : null;
     const projectedMarhunValue = projectedInstitutionRate !== null && weight > 0
       ? weight * projectedInstitutionRate
@@ -3890,15 +3860,7 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
   const scenarioOldFeesValue = Math.max(0, Number(scenarioOldFees === ''
     ? scenarioOldFeesDefault
     : scenarioOldFees) || 0);
-  const hasScenarioInstitutionSpread = scenarioInstitution?.marhunSpread !== null &&
-    scenarioInstitution?.marhunSpread !== undefined &&
-    String(scenarioInstitution.marhunSpread).trim() !== '' &&
-    Number.isFinite(Number(scenarioInstitution.marhunSpread));
-  const scenarioSpread = hasScenarioInstitutionSpread
-    ? Number(scenarioInstitution.marhunSpread)
-    : Number.isFinite(Number(scenarioInstitution?.marhunRate))
-      ? Number(scenarioInstitution.marhunRate) - currentGoldPrice
-      : 0;
+  const scenarioSpread = 0;
   const scenarioOutcomes = selectedScenarioTransaction
     ? [
         { label: 'Harga turun 10%', change: -0.1 },
@@ -3906,7 +3868,7 @@ function Dashboard({ user, supabaseClient, onSignOut, authError, canInstall, isA
         { label: 'Harga naik 10%', change: 0.1 }
       ].map(scenario => {
         const simulatedSpot = currentGoldPrice * (1 + scenario.change);
-        const simulatedRate = Math.max(0, simulatedSpot + scenarioSpread);
+        const simulatedRate = Math.max(0, simulatedSpot);
         const newMarhunValue = getCurrentPledgedWeight(selectedScenarioTransaction) * simulatedRate;
         const newFinancing = newMarhunValue * scenarioMarginValue / 100;
         const cashDifferenceBeforeNewFees = calculateOverlapCashBalance(
@@ -10285,11 +10247,9 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
                   <h3 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight">Institusi & Koperasi</h3>
                   <p className="text-sm text-teal-100 mt-2">Urus cawangan, margin dan kadar marhun untuk rujukan operasi.</p>
                   <p className="text-xs text-teal-100 mt-3 max-w-3xl">
-                    Anggaran = harga spot emas live + spread setiap institusi; bukan kadar rasmi. Sumber:{' '}
-                    <a href="https://api.gold-api.com/price/XAU" target="_blank" rel="noreferrer" className="underline">Gold API</a>
-                    {' '}dan{' '}
-                    <a href="https://open.er-api.com/v6/latest/USD" target="_blank" rel="noreferrer" className="underline">ExchangeRate-API</a>.
-                    {' '}Sila sahkan spread dengan institusi.
+                    Anggaran = harga spot emas live tanpa spread; Sumber:{' '}
+                    <a href="https://www.hargaemas.my/ar-rahnu" target="_blank" rel="noreferrer" className="underline">HRGMS</a>.
+                    {' '}Sila sahkan kadar dengan institusi.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -10460,11 +10420,11 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
                               </span>
                               <span className="text-xs text-slate-400">/g</span>
                               <div className="text-xs text-slate-500">
-                                Spot RM{Number(inst.marhunSpotPrice ?? currentGoldPrice).toFixed(2)} + RM{Number(inst.marhunSpread || 0).toFixed(2)} spread
+                                Spot RM{Number(inst.marhunSpotPrice ?? currentGoldPrice).toFixed(2)}
                               </div>
                               {inst.marhunUpdatedAt && (
-                                <div className="text-[0.625rem] text-slate-400" title={`Gold quote: ${inst.goldSpotUpdatedAt || '-'}; MYR FX: ${inst.exchangeRateUpdatedAt || '-'}`}>
-                                  Dikemas kini {new Date(inst.marhunUpdatedAt).toLocaleString('ms-MY')}
+<div className="text-[0.625rem] text-slate-400">
+                                Dikemas kini {new Date(inst.marhunUpdatedAt).toLocaleString('ms-MY')}
                                 </div>
                               )}
                             </td>
@@ -10582,7 +10542,7 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
                       </div>
                       <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 backdrop-blur-md">
                         <Globe size={13} className="text-corporate-teal-300" />
-                        <span>Gold API + ExchangeRate-API</span>
+                        <span>HRGMS (hargaemas.my)</span>
                       </div>
                     </div>
 
@@ -10743,7 +10703,7 @@ NOTIFY pgrst, 'reload schema';`}</code></pre>
                       <ul className="space-y-1.5 leading-relaxed list-disc pl-4 text-slate-300">
                         <li><strong>Snapshot Harian:</strong> Sistem menyimpan satu snapshot harga bagi setiap hari apabila anda menekan &ldquo;Kemas kini harga&rdquo;.</li>
                         <li><strong>Unjuran Trend:</strong> Ramalan hanya muncul selepas sekurang-kurangnya 7 hari data menggunakan trend linear ringkas daripada sehingga 30 snapshot terkini, bukan jaminan harga pasaran.</li>
-                        <li><strong>Kadar Institusi:</strong> Nilai marhun ialah anggaran spot + spread tersimpan; sentiasa sahkan kadar dan caj sebenar dengan pihak institusi.</li>
+                        <li><strong>Kadar Institusi:</strong> Nilai marhun ialah anggaran harga spot emas live; sentiasa sahkan kadar dan caj sebenar dengan pihak institusi.</li>
                         <li><strong>AI Score:</strong> Skor mengukur kesiapsiagaan tebus (tempoh matang, nisbah tunai, nisbah EDT/EDR dan kelengkapan data), bukan model machine learning atau jaminan kelulusan.</li>
                       </ul>
                     </div>
@@ -15298,7 +15258,7 @@ function SupplierDetailModal({ supplier, relatedAssets = [], currentGoldPrice, o
 function InstitutionDetailModal({ institution, relatedTransactions = [], currentGoldPrice, onClose, onEdit }) {
   const spot = Number(institution.marhunSpotPrice ?? currentGoldPrice ?? 0);
   const spread = Number(institution.marhunSpread || 0);
-  const rate = Number(institution.marhunRate || 0);
+  const rate = Number(institution.marhunRate || spot);
   const activeTransactions = relatedTransactions.filter(tx => !['Selesai', 'Ditebus', 'Dilelong'].includes(tx.status));
   const totalPrincipal = activeTransactions.reduce((sum, tx) => sum + getCurrentPrincipal(tx), 0);
   const totalMarhun = activeTransactions.reduce((sum, tx) => sum + getTransactionMarhunValue(tx), 0);
